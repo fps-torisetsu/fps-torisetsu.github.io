@@ -80,7 +80,7 @@ h2.qt{line-height:1.5}.ph{display:inline-block}[tabindex="-1"]:focus{outline:non
  <input type="text" id="name" maxlength="150" placeholder="12文字まで" autocomplete="off">
  <button class="btn" id="save">画像を保存</button>
  <button class="btn sec" id="xpost">Xへ投稿</button>
- <p class="hint">結果を見られるリンクが付きます。リンクには、回答と名前が入ります。</p>
+ <p class="hint">結果を見られるリンクが付きます。リンク先に名前は出ません。</p>
  <p class="hide" id="xlink" role="status"><a target="_blank" rel="noopener" style="color:var(--wh)">投稿画面が開かないときは、ここを押してください。</a></p>
  <p class="err hide" id="err" role="alert"></p>
  <button class="btn sec" id="fix">回答を修正</button>
@@ -185,19 +185,24 @@ function draw(){
 }
 const fail=m=>{$("err").textContent=m;$("err").classList.remove("hide")};
 const PAGE=/^https?:$/.test(location.protocol)?location.origin+location.pathname:"https://fps-torisetsu.github.io/";
-// 結果のリンク：#r= のあとに、版の番号・10問の回答・名前。# より後ろはサーバーに送られない
-// 質問の内容や順番を変えたら、VER を1つ増やす（前のリンクを違う質問で表示しないため）
-const VER="1";
+// 結果のリンク：10問の回答を、# のあとの7文字にまとめる（名前は入れない）。# より後ろはサーバーに送られない
+// 同じ答えが続いても同じ文字が並ばないように、かけ算で散らす。母音を抜き、単語に見えないようにする
+// 最初の数時間だけ使った長い形（#r=1…）も開けるようにしてある。質問の内容や順番を変えたら、VER を1つ増やす（2まで）。前のリンクを違う質問で表示しないため
+const VER=0,AB="23456789bcdfghjkmnpqrstvwxyz",MOD=28n**7n,MUL=6180339887n,INV=13285987919n,ALL=9**10;
 const link=()=>{
- const n=clip($("name").value.trim());
- return PAGE+"#r="+VER+ans.map(a=>a[0]*3+a[1]).join("")+btoa(String.fromCharCode(...new TextEncoder().encode(n))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
+ let n=(BigInt(VER*ALL+ans.reduce((t,a)=>t*9+a[0]*3+a[1],0))+1n)*MUL%MOD,c="";
+ for(let i=0;i<7;i++){c=AB[Number(n%28n)]+c;n/=28n}
+ return PAGE+"#"+c;
 };
 function unlink(h){
- const m=/^#r=[\w-]+$/.test(h)&&h.slice(3);
- if(!m||m[0]!==VER)return null;
- const a=m.slice(1,1+Q.length),b=m.slice(1+Q.length);
- if(a.length!==Q.length||/[^0-8]/.test(a))return null;
- try{return{ans:[...a].map(c=>[Math.floor(c/3),c%3]),name:clip(new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(b.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))).trim())}}catch(e){return null}
+ const old=/^#r=1([0-8]{10})([\w-]*)$/.exec(h);
+ if(old&&VER===0)try{return{ans:[...old[1]].map(c=>[Math.floor(c/3),c%3]),name:clip(new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(old[2].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))).trim())}}catch(e){return null}
+ const c=[...h.slice(1)].map(x=>AB.indexOf(x));
+ if(c.length!==7||c.includes(-1))return null;
+ let n=Number(c.reduce((t,k)=>t*28n+BigInt(k),0n)*INV%MOD)-1-VER*ALL;
+ if(n<0||n>=ALL)return null;
+ const a=[];for(let i=0;i<10;i++){a.unshift([Math.floor(n%9/3),n%3]);n=Math.floor(n/9)}
+ return{ans:a,name:""};
 }
 const text=()=>"私のVALORANTの価値観を共有します！\n合いそうな人、一緒に遊びましょう！\n#FPSトリセツ\n"+link();
 function dl(){const a=document.createElement("a");a.href=window._cv.toDataURL("image/png");a.download="fps-torisetsu.png";a.click()}
