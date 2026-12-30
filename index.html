@@ -135,13 +135,8 @@ $("back").onclick=()=>{if(edit)list();else if(cur>0){cur--;render();foc("qt")}};
 $("next").onclick=()=>{if(edit||cur===Q.length-1)result();else{cur++;render();window.scrollTo(0,0);foc("qt")}};
 $("fix").onclick=()=>{$("xlink").classList.add("hide");list()};
 $("done").onclick=result;
-let armed=0,armT;
-const disarm=()=>{armed=0;clearTimeout(armT);$("retry").textContent="もう一度回答する"};
 $("retry").onclick=()=>{
- const now=performance.now();
- if(!armed){armed=now;$("retry").textContent="もう一度押すと、回答が消えます";armT=setTimeout(disarm,5000);return}
- if(now-armed<400)return;
- disarm();ans=Q.map(()=>[null,null]);cur=0;IN.forEach(i=>$(i).value="");$("xlink").classList.add("hide");edit=false;show("s-start");foc("h-start");
+ ans=Q.map(()=>[null,null]);cur=0;IN.forEach(i=>$(i).value="");$("xlink").classList.add("hide");edit=false;show("s-start");foc("h-start");
  try{sessionStorage.removeItem(KEY)}catch(e){}
 };
 // 絵文字も見た目の1文字として数える。変換中は入力欄を切らず、画像だけ12文字までにする
