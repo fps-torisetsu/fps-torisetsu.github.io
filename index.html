@@ -17,8 +17,9 @@
 body{margin:0;background:var(--bg);color:var(--wh);font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;min-height:100vh}
 .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px}
 .frame{border:5px solid var(--red);padding:22px 18px;min-height:calc(100vh - 40px)}
+.eyebrow{color:var(--red);font-size:12px;font-weight:700;letter-spacing:.05em}
 .sub{color:var(--gr);font-size:16px;font-weight:700;margin-top:4px}
-h1{font-size:30px;margin:4px 0 14px;line-height:1.25}
+h1{overflow-wrap:anywhere;font-size:30px;margin:4px 0 14px;line-height:1.25}
 .bar{height:5px;background:var(--red);margin-bottom:20px}
 p{line-height:1.7;font-size:15px}
 .btn{display:block;width:100%;background:var(--red);color:var(--bg);border:0;font-size:17px;font-weight:700;padding:15px;margin-top:14px;font-family:inherit;cursor:pointer}
@@ -37,7 +38,7 @@ p{line-height:1.7;font-size:15px}
 .nav{display:flex;gap:10px}.nav .btn{margin-top:20px}.nav .back{width:35%;white-space:nowrap;padding:15px 0}
 label.nm{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:15px}
 input[type=text]{width:100%;background:#0b131b;border:2px solid var(--dim);color:var(--wh);padding:12px;font-size:16px;font-family:inherit}
-#out{width:100%;display:block;margin-top:14px}
+#out,#vout{width:100%;display:block;margin-top:14px}
 h2.qt{line-height:1.5}.ph{display:inline-block}[tabindex="-1"]:focus{outline:none}
 .li{display:flex;gap:10px;align-items:center;width:100%;border:2px solid var(--dim);background:transparent;color:var(--wh);padding:10px;margin-top:8px;font-family:inherit;font-size:15px;text-align:left;cursor:pointer;line-height:1.4}
 .li b{color:var(--red);width:22px;flex:none;text-align:center}.li small{display:block;color:var(--gr);font-size:13px}
@@ -60,10 +61,15 @@ h2.qt{line-height:1.5}.ph{display:inline-block}[tabindex="-1"]:focus{outline:non
  <div class="nav"><button class="btn sec back" id="back">戻る</button><button class="btn" id="next" disabled>次へ</button></div>
 </div>
 <div id="s-l" class="hide">
- <h1 id="h-l" tabindex="-1">回答を直す</h1><div class="bar"></div>
+ <h1 id="h-l" tabindex="-1">回答を修正</h1><div class="bar"></div>
  <p>直したい質問を選んでください。</p>
  <div id="list"></div>
  <button class="btn" id="done">結果に戻る</button>
+</div>
+<div id="s-v" class="hide">
+ <div class="eyebrow">RESULT</div><h1 id="h-v" tabindex="-1"></h1><div class="bar"></div>
+ <img id="vout" alt="回答をまとめたFPSトリセツの画像">
+ <button class="btn" id="mine">自分も作る</button>
 </div>
 <div id="s-r" class="hide">
  <div class="eyebrow">RESULT</div><h1 id="h-r" tabindex="-1">できあがり</h1><div class="bar"></div>
@@ -73,18 +79,12 @@ h2.qt{line-height:1.5}.ph{display:inline-block}[tabindex="-1"]:focus{outline:non
  <label class="nm" for="name">NAME（名前）</label>
  <input type="text" id="name" maxlength="150" placeholder="12文字まで" autocomplete="off">
  <button class="btn" id="save">画像を保存</button>
- <button class="btn sec" id="share">共有する</button>
- <div id="ios" class="hide">
-  <p class="hint">「共有する」で渡るのは画像だけです。投稿文は、コピーして貼り付けてください。</p>
-  <button class="btn sec" id="copy">投稿文をコピー</button>
-  <p class="hint hide" id="txt" style="white-space:pre-wrap;word-break:break-all"></p>
- </div>
- <button class="btn sec" id="xpost">Xの投稿画面を開く</button>
- <p class="hint">Xの投稿画面を開くと、画像も保存されます。保存した画像を、投稿に添付してください。</p>
+ <button class="btn sec" id="xpost">Xへ投稿</button>
+ <p class="hint">結果を見られるリンクが付きます。リンクには、回答と名前が入ります。<br>画像も見せたいときは、保存した画像を投稿に付けてください。</p>
  <p class="hide" id="xlink" role="status"><a target="_blank" rel="noopener" style="color:var(--wh)">投稿画面が開かないときは、ここを押してください。</a></p>
  <p class="err hide" id="err" role="alert"></p>
- <button class="btn sec" id="fix">回答を直す</button>
- <button class="btn sec" id="retry">もう一度やる</button>
+ <button class="btn sec" id="fix">回答を修正</button>
+ <button class="btn sec" id="retry">もう一度回答する</button>
 </div>
 </div>
 <p class="foot">このシートは、ファンが作った非公式のものです。Riot Gamesの公認や後援は受けていません。<br><span lang="en">FPSトリセツ was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</span></p>
@@ -96,7 +96,7 @@ const L1=["する","場合による","しない"],L2=["して<wbr>ほしい","�
 let ans=Q.map(()=>[null,null]),cur=0,edit=false;
 const $=id=>document.getElementById(id);
 let scr="s-start",lock=0;
-const show=id=>{scr=id;lock=performance.now()+400;["s-start","s-q","s-l","s-r"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)};
+const show=id=>{scr=id;lock=performance.now()+400;["s-start","s-q","s-l","s-r","s-v"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)};
 // 画面が変わったら、キーボードと読み上げの位置を見出しに移す
 const foc=id=>$(id).focus({preventScroll:true});
 // 画面を切り替えた直後の2度押しが、次の画面のボタンに当たるのを防ぐ
@@ -133,10 +133,10 @@ function list(){
 $("go").onclick=()=>{edit=false;cur=0;show("s-q");render();foc("qt")};
 $("back").onclick=()=>{if(edit)list();else if(cur>0){cur--;render();foc("qt")}};
 $("next").onclick=()=>{if(edit||cur===Q.length-1)result();else{cur++;render();window.scrollTo(0,0);foc("qt")}};
-$("fix").onclick=list;
+$("fix").onclick=()=>{$("xlink").classList.add("hide");list()};
 $("done").onclick=result;
 let armed=0,armT;
-const disarm=()=>{armed=0;clearTimeout(armT);$("retry").textContent="もう一度やる"};
+const disarm=()=>{armed=0;clearTimeout(armT);$("retry").textContent="もう一度回答する"};
 $("retry").onclick=()=>{
  const now=performance.now();
  if(!armed){armed=now;$("retry").textContent="もう一度押すと、回答が消えます";armT=setTimeout(disarm,5000);return}
@@ -147,15 +147,14 @@ $("retry").onclick=()=>{
 // 絵文字も見た目の1文字として数える。変換中は入力欄を切らず、画像だけ12文字までにする
 const NMAX=12,seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter("ja"):null;
 const clip=v=>(seg?[...seg.segment(v)].map(s=>s.segment):Array.from(v)).slice(0,NMAX).join("");
-const trimName=()=>{const v=$("name").value,c=clip(v);if(c!==v)$("name").value=c;draw()};
+const trimName=()=>{$("xlink").classList.add("hide");const v=$("name").value,c=clip(v);if(c!==v)$("name").value=c;draw()};
 $("name").oninput=e=>{if(e.isComposing)draw();else trimName()};
 $("name").addEventListener("compositionend",trimName);
 const FONT='"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",sans-serif';
 const RED="#FF4655",BG="#0F1923",WH="#ECE8E1",DIM="#66727E",GR="#8A96A2",GN="#4FD1B5",RD="#FF7A85";
 const C1=[590,690,790],C2=[898,1008,1120],W=1240,RH=112,S=2;
 const H1=[["する"],["場合に","よる"],["しない"]],H2=[["して","ほしい"],["どちら","でも"],["しないで","ほしい"]];
-function draw(){
- const name=clip($("name").value.trim());
+function paint(name,ans){
  const top=name?345:225,H=top+158+RH*Q.length+75;
  const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;
  const g=cv.getContext("2d");g.scale(S,S);
@@ -182,38 +181,40 @@ function draw(){
   y+=RH;
  });
  line(844,y0+10,844,y-10);
- $("out").src=cv.toDataURL("image/png");window._cv=cv;
- $("err").classList.add("hide");save();window._file=null;
- const id=draw.n=(draw.n||0)+1;$("share").disabled=true;cv.toBlob(b=>{if(id!==draw.n)return;if(!b){fail("画像を作れませんでした。ページを開き直してください。");return}window._file=new File([b],"fps-torisetsu.png",{type:"image/png"});$("share").disabled=false},"image/png");
+ return cv;
+}
+function draw(){
+ const cv=window._cv=paint(clip($("name").value.trim()),ans),d=cv.toDataURL("image/png");
+ $("out").src=d;$("err").classList.add("hide");save();
+ if(d.length<99)fail("画像を作れませんでした。ページを開き直してください。");
 }
 const fail=m=>{$("err").textContent=m;$("err").classList.remove("hide")};
-const TAGS=["FPSトリセツ"];
-const PAGE=/^https?:$/.test(location.protocol)?location.origin+location.pathname:"";
-const TXT=TAGS.map(t=>"#"+t).join(" ")+(PAGE?"\n"+PAGE:"");
+const PAGE=/^https?:$/.test(location.protocol)?location.origin+location.pathname:"https://fps-torisetsu.github.io/";
+// 結果のリンク：#r= のあとに、版の番号・10問の回答・名前。# より後ろはサーバーに送られない
+// 質問の内容や順番を変えたら、VER を1つ増やす（前のリンクを違う質問で表示しないため）
+const VER="1";
+const link=()=>{
+ const n=clip($("name").value.trim());
+ return PAGE+"#r="+VER+ans.map(a=>a[0]*3+a[1]).join("")+btoa(String.fromCharCode(...new TextEncoder().encode(n))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
+};
+function unlink(h){
+ const m=/^#r=[\w-]+$/.test(h)&&h.slice(3);
+ if(!m||m[0]!==VER)return null;
+ const a=m.slice(1,1+Q.length),b=m.slice(1+Q.length);
+ if(a.length!==Q.length||/[^0-8]/.test(a))return null;
+ try{return{ans:[...a].map(c=>[Math.floor(c/3),c%3]),name:clip(new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(atob(b.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))).trim())}}catch(e){return null}
+}
+const text=()=>"私のVALORANTの価値観を共有します！\n合いそうな人、一緒に遊びましょう！\n#FPSトリセツ\n"+link();
 function dl(){const a=document.createElement("a");a.href=window._cv.toDataURL("image/png");a.download="fps-torisetsu.png";a.click()}
 $("save").onclick=dl;
-const canShareImage=()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array(1)],"a.png",{type:"image/png"})]}))}catch(e){return false}};
-if(!canShareImage())$("share").classList.add("hide");
-// iPhone・iPadは、文字を一緒に渡すと画像が落ちるという報告があるので、画像だけを渡す
-const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-if(IOS&&canShareImage())$("ios").classList.remove("hide");
-$("copy").onclick=async()=>{
- try{await navigator.clipboard.writeText(TXT);$("copy").textContent="コピーしました";setTimeout(()=>$("copy").textContent="投稿文をコピー",2000)}
- catch(e){$("txt").textContent=TXT;$("txt").classList.remove("hide")}
-};
-let shared=-1e4;
-$("share").onclick=async()=>{
- if(performance.now()-shared<1000)return;
- shared=performance.now();
- $("err").classList.add("hide");
- try{await navigator.share(IOS?{files:[window._file]}:{files:[window._file],text:TXT})}
- catch(e){if(e.name!=="AbortError"&&e.name!=="InvalidStateError")fail("共有できませんでした。画像を保存して投稿してください。")}
-};
 $("xpost").onclick=()=>{
- const u="https://twitter.com/intent/tweet?text="+encodeURIComponent(TXT);
+ const u="https://twitter.com/intent/tweet?text="+encodeURIComponent(text());
  $("xlink").firstChild.href=u;$("xlink").classList.remove("hide");
- dl();
  window.open(u,"_blank");
 };
-restore();
+const V=unlink(location.hash);
+if(V){show("s-v");$("h-v").innerHTML=qh(["FPSトリセツ"]);$("h-v").prepend(V.name?V.name+"さんの":"");$("vout").src=paint(V.name,V.ans).toDataURL("image/png")}
+else restore();
+$("mine").onclick=()=>{history.replaceState(null,"",location.pathname+location.search);show("s-start");foc("h-start");restore()};
+window.addEventListener("hashchange",()=>location.reload());
 </script></body></html>
